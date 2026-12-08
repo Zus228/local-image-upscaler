@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xoZsUp6DVEKjobybB2IRrIZOAzgS5nwIHw0lRrYxzP4='; style-src 'unsafe-inline'; img-src blob: data:; media-src blob: data:; worker-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; font-src 'none'">
+<!-- SPDX-License-Identifier: MIT
+MIT License
+
+Copyright (c) 2026 Zus228
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Локальный апскейлер</title>
+<style>
+:root{color-scheme:dark;--bg:#181915;--surface:#22241e;--edge:#46493a;--ink:#f3f5e8;--muted:#c0c4ae;--lime:#d8f78a;--danger:#ffb4a1;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.55}
+.wrap{width:min(68rem,100% - 2rem);margin-inline:auto}
+a{color:inherit}
+header{border-bottom:1px solid var(--edge);padding-block:1.8rem}
+.tag,.eyebrow{font-size:.77rem;letter-spacing:.11em;text-transform:uppercase;font-weight:650;color:var(--lime)}
+.hero{padding-block:2.55rem 1.65rem}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2rem,6vw,4.4rem);line-height:1.06;font-weight:750;letter-spacing:-.05em;margin:.22em 0}
+.intro,p.note{color:var(--muted)}
+main{padding-bottom:2rem}
+.panel,.slot{border:1px solid var(--edge);background:var(--surface);border-radius:1rem}
+.panel{padding:1.25rem}
+.fields,.views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.fields label{display:grid;gap:.45rem;min-width:0;font-weight:620}
+.fields label:first-child{grid-column:1/-1}
+input,select,button,.download{font:inherit;border:1px solid var(--edge);padding:.55rem .72rem;border-radius:.55rem;background:var(--bg);color:var(--ink);min-width:0}
+input[type=file]{padding:.4rem;width:100%;font-weight:400}
+input::file-selector-button{font:inherit;border:1px solid var(--edge);border-radius:.32rem;background:var(--surface);color:var(--ink);padding:.26rem .55rem;margin-inline-end:.65rem}
+input[type=range]{accent-color:var(--lime);padding:0;margin-inline:0;width:100%}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.controls{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-top:1.05rem}
+button,.download{font-weight:680;cursor:pointer;text-decoration:none}
+button{color:#222614;background:var(--lime);border-color:transparent}
+button:disabled,select:disabled,input:disabled{opacity:.57;cursor:not-allowed}
+[hidden]{display:none!important}
+#target-size{font-variant-numeric:tabular-nums}
+.status{margin-top:.65rem;min-height:1.55rem;overflow-wrap:anywhere}
+.error{color:var(--danger)}
+.views{margin-block:1rem}
+.slot{margin:0;min-width:0;overflow:hidden}
+figcaption{padding:.75rem 1rem;display:flex;align-items:baseline;gap:.4rem .8rem;flex-wrap:wrap;justify-content:space-between;font-weight:680}
+figcaption span{color:var(--muted);font-size:.88rem;font-weight:430}
+.image{display:grid;place-items:center;min-height:clamp(12rem,30vw,21rem);padding:.7rem;background-color:#131511;background-image:repeating-conic-gradient(#1b1e18 0% 25%,#131511 0% 50%);background-size:22px 22px}
+.image img{max-width:100%;max-height:24rem;object-fit:contain}
+.image p{padding:.8rem;color:var(--muted);text-align:center}
+.slot[aria-busy=true]{border-color:var(--lime)}
+footer{padding-block:1.1rem 2rem;border-top:1px solid var(--edge);color:var(--muted);font-size:.88rem}
+@media(max-width:37rem){.views{grid-template-columns:1fr}.wrap{width:min(68rem,100% - 1.4rem)}.image{min-height:11rem}.panel{padding:.9rem}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="tag">Утилита для изображений · 01</span></div></header>
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">Работает без интернета</p>
+    <h1>Локальный апскейлер</h1>
+    <p class="intro">Увеличьте изображение и при необходимости добавьте резкость. Это интерполяция, не ИИ: новые детали не дорисовываются.</p>
+  </section>
+  <section class="panel" aria-label="Настройки обработки">
+    <div class="fields">
+      <label>Исходный файл
+        <input id="source" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
+      </label>
+      <label>Масштаб<select id="scale"><option value="1.5">1,5×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="4">4×</option></select></label>
+      <label>Формат<select id="format"><option value="image/png">PNG · прозрачность</option><option value="image/jpeg">JPEG · белый фон</option><option value="image/webp">WebP · прозрачность</option></select></label>
+      <label>Резкость<select id="sharp"><option value="0">Без усиления</option><option value=".22" selected>Мягкая</option><option value=".45">Выраженная</option></select></label>
+      <label id="quality-field" hidden><span>Качество <output id="quality-value" for="quality">92%</output></span><input id="quality" type="range" min="40" max="100" value="92"></label>
+    </div>
+    <div class="controls">
+      <button id="run" type="button" disabled>Увеличить</button>
+      <a id="download" class="download" hidden>Скачать</a>
+      <span class="note" id="target-size"></span>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite">Выберите PNG, JPEG или WebP до 32 МБ.</p>
+  </section>
+  <section class="views" aria-label="Сравнение изображений">
+    <figure class="slot">
+      <figcaption>Оригинал <span id="before-size"></span></figcaption>
+      <div class="image"><img id="before" alt="Исходное изображение" hidden><p id="before-empty">Изображение ещё не выбрано</p></div>
+    </figure>
+    <figure class="slot" id="result-view">
+      <figcaption>Результат <span id="after-size"></span></figcaption>
+      <div class="image"><img id="after" alt="Увеличенное изображение" hidden><p id="after-empty">Здесь появится результат</p></div>
+    </figure>
+  </section>
+</main>
+<footer><div class="wrap">Фотографии не отправляются в сеть. Метаданные исходника (например, GPS) не копируются в результат.</div></footer>
+<script>
+'use strict';
+// CORE START
+const MAX_FILE = 32 * 1024 * 1024;
+const MAX_INPUT_PIXELS = 16_000_000;
+const MAX_OUTPUT_PIXELS = 20_000_000;
+const MAX_EDGE = 8192;
+const TYPE_EXT = Object.freeze({'image/png':'png','image/jpeg':'jpg','image/webp':'webp'});
+const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+const byteText = (a, start, count) => String.fromCharCode(...a.subarray(start, start + count));
+
+function inspectImage(a) {
+  const d = new DataView(a.buffer, a.byteOffset, a.byteLength);
+  if (a.length >= 24 && [137,80,78,71,13,10,26,10].every((v,i)=>a[i]===v) &&
+      d.getUint32(8) === 13 && byteText(a,12,4)==='IHDR') {
+    return {type:'image/png',width:d.getUint32(16),height:d.getUint32(20)};
+  }
+  if (a.length>=12 && byteText(a,0,4)==='RIFF' && byteText(a,8,4)==='WEBP') {
+    const end = Math.min(d.getUint32(4,true) + 8, a.length);
+    for(let i=12;i+8<=end;){
+      const size=d.getUint32(i+4,true);
+      if (size>end-i-8) return null;
+      const tag=byteText(a,i,4), p=i+8;
+      if (tag==='VP8X' && size>=10) {
+        const u24=j=>a[j]|(a[j+1]<<8)|(a[j+2]<<16);
+        return {type:'image/webp',width:1+u24(p+4),height:1+u24(p+7)};
+      }
+      if (tag==='VP8L' && size>=5 && a[p]===47) {
+        const v=d.getUint32(p+1,true);
+        return {type:'image/webp',width:1+(v&16383),height:1+((v>>>14)&16383)};
+      }
+      if (tag==='VP8 ' && size>=10 && a[p+3]===157 && a[p+4]===1 && a[p+5]===42) {
+        return {type:'image/webp',width:d.getUint16(p+6,true)&16383,height:d.getUint16(p+8,true)&16383};
+      }
+      i=p+size+(size&1);
+    }
+    return null;
+  }
+  if (a.length>=4 && a[0]===255 && a[1]===216) {
+    for(let i=2;i<a.length;){
+      if(a[i++]!==255) return null;
+      while(a[i]===255)i++;
+      const marker=a[i++];
+      if(marker===217 || marker===218 || i+2>a.length) return null;
+      if(marker===1 || (marker>=208&&marker<=215)) continue;
+      const size=d.getUint16(i);
+      if(size<2 || i+size>a.length) return null;
+      if([192,193,194,195,197,198,199,201,202,203,205,206,207].includes(marker) && size>=8) {
+        return {type:'image/jpeg',width:d.getUint16(i+5),height:d.getUint16(i+3)};
+      }
+      i+=size;
+    }
+  }
+  return null;
+}
+
+function allowedSize(w,h,limit) {
+  return Number.isInteger(w) && Number.isInteger(h) && w>0 && h>0 && w<=MAX_EDGE && h<=MAX_EDGE && w*h<=limit;
+}
+
+function outputSize(w,h,scale) {
+  if (![1.5,2,3,4].includes(scale) || !allowedSize(w,h,MAX_INPUT_PIXELS)) return null;
+  const width=Math.round(w*scale),height=Math.round(h*scale);
+  if(!allowedSize(width,height,MAX_OUTPUT_PIXELS)) return null;
+  return {width,height};
+}
+
+function exportName(name,type) {
+  const ext = TYPE_EXT[type] || 'png';
+  const base = (name.replace(/\.[^.]+$/u,'').replace(/[<>:"/\\|?*\u0000-\u001f]/gu,'_').replace(/^[. ]+|[. ]+$/gu,'') || 'image');
+  return Array.from(base).slice(0,100).join('') + '-upscaled.' + ext;
+}
+
+async function edgeDetail(pixels, width, height, strength, yieldWork=tick) {
+  if (!(strength>0) || width<3 || height<3) return;
+  const source = new Uint8ClampedArray(pixels);
+  const pitch=width*4;
+  for(let y=1;y<height-1;y++){
+    let i=y*pitch+4;
+    for(let x=1;x<width-1;x++,i+=4){
+      if(source[i+3]===0) continue;
+      const l=i-4,r=i+4,t=i-pitch,b=i+pitch;
+      const al=source[l+3],ar=source[r+3],at=source[t+3],ab=source[b+3];
+      const sum=al+ar+at+ab;
+      if(sum===0) continue;
+      for(let c=0;c<3;c++){
+        const avg=(source[l+c]*al+source[r+c]*ar+source[t+c]*at+source[b+c]*ab)/sum;
+        const delta=source[i+c]-avg;
+        if(Math.abs(delta)>2) pixels[i+c]=source[i+c]+strength*delta;
+      }
+    }
+    if(y%Math.max(1,Math.floor(180000/width))===0) await yieldWork();
+  }
+}
+// CORE END
+const get=id=>document.getElementById(id);
+const state={file:null,image:null,sourceURL:null,resultURL:null,revision:0,working:false};
+const source=get('source'), scale=get('scale'), format=get('format'), sharp=get('sharp');
+const quality=get('quality'), run=get('run'), save=get('download');
+const sizeText=(w,h)=>w+' × '+h;
+function report(text,error=false){
+  const node=get('status');
+  node.textContent=text;
+  node.classList.toggle('error',error);
+}
+function showImage(side,url,text){
+  const img=get(side),empty=get(side+'-empty');
+  if(url){img.src=url;img.hidden=false;}else{img.removeAttribute('src');img.hidden=true;}
+  empty.hidden=Boolean(url);
+  get(side+'-size').textContent=text||'';
+}
+function dropResult(){
+  showImage('after',null);
+  save.hidden=true;
+  save.removeAttribute('href');
+  if(state.resultURL) URL.revokeObjectURL(state.resultURL);
+  state.resultURL=null;
+}
+function resetSource(){
+  dropResult();
+  showImage('before',null);
+  if (state.sourceURL) URL.revokeObjectURL(state.sourceURL);
+  state.sourceURL=null;
+  state.image=null;
+  state.file=null;
+}
+function settings(){
+  const target=state.image && outputSize(state.image.naturalWidth,state.image.naturalHeight,Number(scale.value));
+  run.disabled=state.working || !target;
+  [source,scale,format,sharp,quality].forEach(field=>{field.disabled=state.working;});
+  get('result-view').setAttribute('aria-busy',String(state.working));
+  get('quality-field').hidden=format.value==='image/png';
+  get('quality-value').textContent=quality.value+'%';
+  get('target-size').textContent=target?'Выход: '+sizeText(target.width,target.height):'';
+  return target;
+}
+
+source.addEventListener('change',async ()=>{
+  const id=++state.revision;
+  const file=source.files[0];
+  resetSource();
+  settings();
+  if(!file){report('Выберите PNG, JPEG или WebP до 32 МБ.');return;}
+  if(file.size>MAX_FILE){report('Файл превышает лимит 32 МБ.',true);return;}
+  report('Читаю изображение…');
+  let url;
+  try {
+    const meta=inspectImage(new Uint8Array(await file.arrayBuffer()));
+    if(id!==state.revision)return;
+    if(!meta)throw new Error('Не удалось прочитать файл. Поддерживаются PNG, JPEG и WebP.');
+    if(!allowedSize(meta.width,meta.height,MAX_INPUT_PIXELS))throw new Error('Слишком большое исходное изображение: максимум 16 Мп и 8192 пикселя по каждой стороне.');
+    url=URL.createObjectURL(new Blob([file],{type:meta.type}));
+    const image=new Image();
+    image.src=url;
+    try{await image.decode();}
+    catch{throw new Error('Браузер не смог открыть это изображение.');}
+    if(id!==state.revision)return;
+    if(!allowedSize(image.naturalWidth,image.naturalHeight,MAX_INPUT_PIXELS))throw new Error('Изображение не помещается в лимит после открытия.');
+    state.file=file;
+    state.image=image;
+    state.sourceURL=url;
+    url=null;
+    showImage('before',state.sourceURL,sizeText(image.naturalWidth,image.naturalHeight));
+    if(settings())report('Настройте масштаб и нажмите «Увеличить».');
+    else report('Результат слишком большой. Выберите меньший масштаб или меньший исходник.',true);
+  }catch(e){if(id===state.revision)report(e.message||'Ошибка открытия файла.',true);}
+  finally{if(url)URL.revokeObjectURL(url);}
+});
+
+for(const control of [scale,format,sharp,quality]){
+  control.addEventListener(control===quality?'input':'change',()=>{
+    dropResult();
+    const target=settings();
+    if(state.image)report(target?'Настройки изменены. Нажмите «Увеличить».':'Результат слишком большой. Уменьшите масштаб.',!target);
+  });
+}
+
+run.addEventListener('click',async ()=>{
+  if(state.working)return;
+  const target=settings();
+  if(!target)return;
+  dropResult();
+  state.working=true;
+  settings();
+  const canvas=document.createElement('canvas');
+  try{
+    report('Увеличиваю изображение…');
+    await tick();
+    canvas.width=target.width;
+    canvas.height=target.height;
+    const strength=Number(sharp.value);
+    const outType=format.value;
+    const ctx=canvas.getContext('2d',{willReadFrequently:strength>0});
+    if(!ctx)throw new Error('Браузеру не хватило памяти для этого размера.');
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(state.image,0,0,target.width,target.height);
+    if(strength>0){
+      const frame=ctx.getImageData(0,0,target.width,target.height);
+      await edgeDetail(frame.data,target.width,target.height,strength);
+      ctx.putImageData(frame,0,0);
+    }
+    if(outType==='image/jpeg'){
+      ctx.globalCompositeOperation='destination-over';
+      ctx.fillStyle='#fff';
+      ctx.fillRect(0,0,target.width,target.height);
+    }
+    report('Сохраняю выбранный формат…');
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,outType,Number(quality.value)/100));
+    if(!blob)throw new Error('Не удалось сохранить результат. Попробуйте меньший масштаб.');
+    if(blob.type!==outType)throw new Error('Этот браузер не умеет сохранять в выбранном формате. Выберите PNG.');
+    state.resultURL=URL.createObjectURL(blob);
+    showImage('after',state.resultURL,sizeText(target.width,target.height));
+    save.href=state.resultURL;
+    save.download=exportName(state.file.name,outType);
+    save.hidden=false;
+    report('Готово: '+Math.max(1,Math.round(blob.size/1024)).toLocaleString('ru')+' КБ.');
+  }catch(e){report(e.message||'Не удалось увеличить изображение.',true);}
+  finally{canvas.width=0;canvas.height=0;state.working=false;settings();}
+});
+settings();
+</script>
+</body>
+</html>
+
